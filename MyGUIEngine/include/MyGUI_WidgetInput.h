@@ -150,6 +150,12 @@ namespace MyGUI
 		*/
 		EventHandle_WidgetInt eventMouseWheel;
 
+		/** Routed wheel event, delivered from the focused widget towards its parents.
+			Set _handled to true to stop delivery to further parents. Legacy wheel events
+			remain local to the focused widget. The handled flag is valid only during dispatch.
+		*/
+		delegates::MultiDelegate<Widget*, int, bool&> eventMouseWheelBubble;
+
 		/** Event : Mouse button pressed.\n
 			signature : void method(MyGUI::Widget* _sender, int _left, int _top, MyGUI::MouseButton _id)\n
 			@param _sender widget that called this event
