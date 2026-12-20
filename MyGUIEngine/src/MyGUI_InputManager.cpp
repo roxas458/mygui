@@ -16,6 +16,29 @@ namespace MyGUI
 	namespace
 	{
 
+		// Track the original route through callbacks that may unlink widgets.
+		class WheelRoute final : public IUnlinkWidget
+		{
+		public:
+			explicit WheelRoute(Widget* _target)
+			{
+				for (auto* widget = _target; widget; widget = widget->getParent())
+					widgets.push_back(widget);
+				WidgetManager::getInstance().registerUnlinker(this);
+			}
+			~WheelRoute() override
+			{
+				WidgetManager::getInstance().unregisterUnlinker(this);
+			}
+			void _unlinkWidget(Widget* _widget) override
+			{
+				for (auto*& widget : widgets)
+					if (widget == _widget)
+						widget = nullptr;
+			}
+			VectorWidgetPtr widgets;
+		};
+
 		IntPoint unrotateForWidget(const Widget* _widget, const IntPoint& _point)
 		{
 			if (_widget == nullptr)
@@ -91,8 +114,19 @@ namespace MyGUI
 		if (relz != 0)
 		{
 			bool isFocus = isFocusMouse();
-			if (isFocusMouse())
+			if (isFocus)
+			{
+				WheelRoute route(mWidgetMouseFocus);
 				mWidgetMouseFocus->_riseMouseWheel(relz);
+				bool handled = false;
+				for (auto* widget : route.widgets)
+				{
+					if (!widget || handled || !route.widgets.front())
+						break;
+					if (widget->getInheritedEnabled())
+						widget->eventMouseWheelBubble(widget, relz, handled);
+				}
+			}
 			return isFocus;
 		}
 
